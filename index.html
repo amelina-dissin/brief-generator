@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Брифогенератор — случайный бриф для дизайнера</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎰</text></svg>">
+<style>
+  :root{
+    --line:rgba(255,255,255,.09); --txt:#f2f4f8; --muted:#8b93a7;
+    --acc:#ffd166; --acc2:#7c5cff; --ok:#3ddc97; --lock:#ff6b8a;
+    --item:92px; --win:150px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Inter,Roboto,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(900px 600px at 12% -8%, rgba(124,92,255,.20), transparent 60%),
+      radial-gradient(800px 520px at 92% 8%, rgba(255,209,102,.14), transparent 60%),
+      linear-gradient(180deg,#0d0f16 0%, #0a0c12 100%);
+    color:var(--txt); min-height:100%; padding:38px 20px 70px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+  header{text-align:center;margin-bottom:34px}
+  .badge{
+    display:inline-flex;align-items:center;gap:8px;padding:7px 15px;border-radius:100px;
+    background:rgba(255,255,255,.05);border:1px solid var(--line);
+    font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:18px;
+  }
+  .badge i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  h1{
+    font-size:clamp(30px,5.2vw,54px);line-height:1.08;font-weight:800;letter-spacing:-.02em;
+    background:linear-gradient(92deg,#fff 20%,var(--acc) 60%,var(--acc2) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  header p{color:var(--muted);margin-top:14px;font-size:16px;max-width:560px;margin-inline:auto;line-height:1.55}
+  .reels{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:16px;
+    background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));
+    border:1px solid var(--line);border-radius:26px;padding:20px;
+    box-shadow:0 30px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .reel{
+    background:linear-gradient(180deg,#20263a,#161a27);
+    border:1px solid var(--line);border-radius:18px;padding:14px 12px 16px;
+    cursor:pointer;position:relative;overflow:hidden;
+    transition:transform .22s cubic-bezier(.2,.8,.3,1), border-color .22s, box-shadow .22s;
+  }
+  .reel:hover{transform:translateY(-4px);border-color:rgba(255,209,102,.4);box-shadow:0 16px 34px rgba(0,0,0,.42)}
+  .reel.spinning{border-color:rgba(124,92,255,.55)}
+  .reel.locked{border-color:rgba(255,107,138,.45)}
+  .reel.pop{animation:pop .45s cubic-bezier(.2,1.5,.4,1)}
+  @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.035)}100%{transform:scale(1)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .reel.shake{animation:shake .22s}
+  .reel__head{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;padding:0 4px}
+  .reel__label{font-size:11.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .reel__lock{
+    width:26px;height:26px;border-radius:8px;display:grid;place-items:center;
+    background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--muted);
+    font-size:12px;cursor:pointer;transition:.2s;padding:0;font-family:inherit;
+  }
+  .reel__lock:hover{color:var(--txt);border-color:rgba(255,255,255,.28)}
+  .reel.locked .reel__lock{color:var(--lock);border-color:rgba(255,107,138,.5);background:rgba(255,107,138,.12)}
+  .reel__window{
+    position:relative;height:var(--win);overflow:hidden;border-radius:13px;
+    background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.06);
+    -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 22%,#000 78%,transparent 100%);
+            mask-image:linear-gradient(180deg,transparent 0,#000 22%,#000 78%,transparent 100%);
+  }
+  .reel__line{
+    position:absolute;left:8px;right:8px;top:50%;height:var(--item);
+    transform:translateY(-50%);border-radius:10px;pointer-events:none;z-index:2;
+    border:1px solid rgba(255,209,102,.34);
+    background:linear-gradient(90deg,rgba(255,209,102,.09),rgba(124,92,255,.07));
+  }
+  .reel__strip{will-change:transform}
+  .item{height:var(--item);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:6px 10px;text-align:center}
+  .item span{font-size:15px;font-weight:600;line-height:1.28}
+  .item.name span{font-size:19px;font-weight:800;letter-spacing:-.01em}
+  .sw{width:78px;height:26px;border-radius:8px;overflow:hidden;display:flex;border:1px solid rgba(255,255,255,.22)}
+  .sw b{flex:1}
+  .item.color span{font-size:13.5px;color:#dfe3ee;font-weight:600}
+  .item.color .hex{font-size:10px;color:var(--muted);letter-spacing:.04em;font-weight:500}
+  .bar{display:flex;gap:14px;justify-content:center;align-items:center;margin:30px 0 34px;flex-wrap:wrap}
+  .btn{
+    font:inherit;font-weight:800;font-size:17px;letter-spacing:.02em;
+    padding:17px 46px;border:none;border-radius:100px;cursor:pointer;color:#14161f;
+    background:linear-gradient(97deg,var(--acc),#ffb35c 55%,#ff9a76);
+    box-shadow:0 12px 34px rgba(255,177,92,.32);
+    transition:transform .16s cubic-bezier(.2,.9,.3,1), box-shadow .2s, filter .2s;
+  }
+  .btn:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 18px 44px rgba(255,177,92,.44)}
+  .btn:active:not(:disabled){transform:translateY(0) scale(.985)}
+  .btn:disabled{filter:grayscale(.55) brightness(.75);cursor:not-allowed;box-shadow:none}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt);box-shadow:none;font-size:15px;padding:16px 26px;font-weight:600}
+  .btn.ghost:hover{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.05);transform:translateY(-2px)}
+  .hint{width:100%;text-align:center;color:var(--muted);font-size:13px;margin-top:2px}
+  kbd{background:rgba(255,255,255,.08);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:2px 7px;font-size:11.5px;font-family:inherit}
+  .counter{color:var(--muted);font-size:13px;text-align:center;width:100%;margin-top:-4px}
+  .counter b{color:var(--acc);font-weight:800}
+  .brief{
+    background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));
+    border:1px solid var(--line);border-radius:24px;padding:30px 32px;
+    opacity:0;transform:translateY(16px);transition:opacity .5s, transform .5s;
+  }
+  .brief.show{opacity:1;transform:none}
+  .brief h2{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:16px;font-weight:700}
+  .brief p{font-size:clamp(17px,2.1vw,22px);line-height:1.65;color:#e6eaf4}
+  .brief b{color:var(--acc);font-weight:700}
+  .brief .pal{color:var(--txt);font-weight:700;display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
+  .brief .pal .sw{width:46px;height:20px;border-radius:6px}
+  .copy{margin-top:22px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .copied{color:var(--ok);font-size:14px;opacity:0;transition:.3s}
+  .copied.show{opacity:1}
+  .history{margin-top:30px}
+  .history h3{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;font-weight:700;text-align:center}
+  .hist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+  .hcard{
+    background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:14px;
+    padding:14px 15px;cursor:pointer;transition:.2s;
+  }
+  .hcard:hover{border-color:rgba(255,209,102,.4);background:rgba(255,255,255,.06);transform:translateY(-2px)}
+  .hcard .hname{font-weight:800;font-size:16px;margin-bottom:5px}
+  .hcard .hmeta{font-size:12px;color:var(--muted);line-height:1.5}
+  .hcard .sw{width:52px;height:16px;border-radius:5px;margin-top:9px}
+  .empty{color:var(--muted);font-size:14px;text-align:center;padding:22px}
+  footer{text-align:center;color:#4a4a5a;font-size:12.5px;margin-top:40px}
+  @media (max-width:900px){
+    .reels{grid-template-columns:repeat(2,1fr);gap:13px;padding:14px}
+    :root{--item:84px;--win:132px}
+  }
+  @media (max-width:520px){
+    body{padding:26px 14px 50px}
+    .reels{grid-template-columns:1fr}
+    .btn{width:100%}
+    .brief{padding:24px 20px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="badge"><i></i> Генератор брифов</div>
+    <h1>Случайный бриф<br>для дизайнера</h1>
+    <p>Крути барабаны и получай задачу: ниша, настроение, название и палитра. Отличная разминка для портфолио.</p>
+  </header>
+  <div class="reels" id="reels"></div>
+  <div class="bar">
+    <button class="btn" id="spinAll">Крутить</button>
+    <button class="btn ghost" id="copyBtn">Скопировать</button>
+    <button class="btn ghost" id="dlBtn">Скачать .txt</button>
+    <button class="btn ghost" id="soundBtn">🔊 Звук</button>
+    <div class="hint">Клик по барабану — крутится только он · 🔒 фиксирует значение · <kbd>Пробел</kbd> — крутить всё</div>
+    <div class="counter">Брифов сгенерировано: <b id="count">0</b></div>
+  </div>
+  <section class="brief" id="brief">
+    <h2>Техническое задание</h2>
+    <p id="briefText"></p>
+    <div class="copy"><span class="copied" id="copied">Скопировано в буфер обмена</span></div>
+  </section>
+  <section class="history">
+    <h3>История</h3>
+    <div class="hist-grid" id="hist"></div>
+  </section>
+  <footer>Придумано, чтобы не придумывать. Крути, пока не зацепит.</footer>
+</div>
+<script>
+const DATA = {
+  niche:{label:'Ниша',items:['Кофейня третьей волны','Барбершоп','Эко-косметика','Доставка суши','Частный детский сад','Книжный магазин','Коворкинг','Сыроварня','Студия йоги','Автосервис','Гончарная мастерская','Приложение для медитаций','Аренда велосипедов','Ветклиника','Крафтовая пекарня','Магазин настольных игр','Школа программирования','Цветочная лавка','Отель у моря','Крафтовая пивоварня','Студия татуировки','Бюро путешествий','Музыкальный фестиваль','Ферма зелени','Сервис психотерапии','Магазин винила','Мебельная мастерская','Школа сёрфинга','Свечи ручной работы','Тревел-блог']},
+  mood:{label:'Настроение',items:['Строгий минимализм','Брутализм','Ретро 70-х','Скандинавский уют','Футуризм','Ар-деко','Киберпанк','Пастельная нежность','Ваби-саби','Мемфис','Гранж','Тёплый техно','Эко-натурализм','Глянцевая роскошь','Детская игривость','Швейцарский стиль','Винтажная типографика','Неоновая ночь','Акварельная лёгкость','Конструктивизм','Ироничное и мемное','Индустриальное','Богемное','Академичное','Ностальгическое']},
+  name:{label:'Название компании',items:['Ветка','Норди','Полынь','Кофеин','Фактура','Сойка','Мираж','Гравий','Аврора','Кларо','Сиэль','Дюна','Оникс','Пастель','Бумага','Терра','Форма','Люмен','Смола','Барс','Тюльпан','Мята и Кот','Сойер','Обрыв','Кедр','Штиль','Вереск','Эхо','Тектоника','Первый Снег','Белый Шум','Чайка']},
+  color:{label:'Цвета',items:[{n:'Мятный лёд',a:'#D8F3EA',b:'#0F766E'},{n:'Закат в Лиссабоне',a:'#FF7A59',b:'#2B1B3D'},{n:'Северный туман',a:'#E7ECF2',b:'#3C4A5C'},{n:'Спелая вишня',a:'#F5E1E4',b:'#8E1E38'},{n:'Пыльный шалфей',a:'#CFD8C4',b:'#4A5240'},{n:'Ночной индиго',a:'#C7D2FE',b:'#1E1B4B'},{n:'Тёплый песок',a:'#F3E3CE',b:'#8A5A2B'},{n:'Электрик и графит',a:'#3B82F6',b:'#1C1E22'},{n:'Персик и уголь',a:'#FFD3B6',b:'#232323'},{n:'Лесная хвоя',a:'#A7C4A0',b:'#14361F'},{n:'Лавандовый дым',a:'#DCD3EF',b:'#4B3A6B'},{n:'Кислотный лайм',a:'#D8FF3E',b:'#101410'},{n:'Терракота',a:'#E8B79A',b:'#9C4A2F'},{n:'Бумага и чернила',a:'#F7F4EC',b:'#141414'},{n:'Морская глубина',a:'#9AD5DC',b:'#0B3B52'},{n:'Пудра и золото',a:'#F6E7DD',b:'#B98A2E'},{n:'Сливовый бархат',a:'#E3C6DA',b:'#4A1E3D'},{n:'Хаки и охра',a:'#D9C27E',b:'#3E4127'},{n:'Фуксия и уголь',a:'#FF2E88',b:'#17161A'},{n:'Изумруд и золото',a:'#0F5C3F',b:'#D4AF37'},{n:'Бетон и оранж',a:'#9E9E9E',b:'#FF6B1A'},{n:'Кобальт и охра',a:'#1E4FA1',b:'#D08C2E'}]}
+};
+const LOOPS=14,order=['niche','mood','name','color'];const reels={};let spins=0;const history=[];
+let audioCtx=null,soundOn=true,lastTick=0;
+function ac(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx}
+function beep(freq,dur,vol,type){if(!soundOn)return;try{const c=ac(),o=c.createOscillator(),g=c.createGain();o.type=type||'triangle';o.frequency.value=freq;g.gain.setValueAtTime(vol,c.currentTime);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+dur);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+dur)}catch(e){}}
+function tick(){const n=performance.now();if(n-lastTick>40){lastTick=n;beep(1250+Math.random()*300,.026,.045,'square')}}
+function ding(){beep(880,.09,.085);setTimeout(function(){beep(1320,.15,.07)},70)}
+const root=document.getElementById('reels');
+function renderItem(key,v){if(key==='color')return '<div class="item color"><div class="sw"><b style="background:'+v.a+'"></b><b style="background:'+v.b+'"></b></div><span>'+v.n+'</span><span class="hex">'+v.a+' · '+v.b+'</span></div>';const cls=key==='name'?'item name':'item';return '<div class="'+cls+'"><span>'+v+'</span></div>'}
+order.forEach(function(key){const cfg=DATA[key],el=document.createElement('div');el.className='reel';el.innerHTML='<div class="reel__head"><div class="reel__label">'+cfg.label+'</div><button class="reel__lock" title="Зафиксировать">🔓</button></div><div class="reel__window"><div class="reel__line"></div><div class="reel__strip"></div></div>';root.appendChild(el);const strip=el.querySelector('.reel__strip');let html='';for(let l=0;l<LOOPS;l++)cfg.items.forEach(function(v){html+=renderItem(key,v)});strip.innerHTML=html;const lockBtn=el.querySelector('.reel__lock');reels[key]={el,strip,lockBtn,items:cfg.items,index:0,pos:0,spinning:false,locked:false};el.addEventListener('click',function(){spin(key)});lockBtn.addEventListener('click',function(e){e.stopPropagation();const r=reels[key];r.locked=!r.locked;r.el.classList.toggle('locked',r.locked);lockBtn.textContent=r.locked?'🔒':'🔓';beep(r.locked?600:900,.06,.06)});setInstant(key,Math.floor(Math.random()*cfg.items.length))});
+function metrics(){const cs=getComputedStyle(document.documentElement);return{item:parseFloat(cs.getPropertyValue('--item')),offset:(parseFloat(cs.getPropertyValue('--win'))-parseFloat(cs.getPropertyValue('--item')))/2}}
+function yFor(absIndex){const m=metrics();return-(absIndex*m.item)+m.offset}
+function setInstant(key,index){const r=reels[key],abs=2*r.items.length+index;r.index=index;r.pos=abs;r.strip.style.transition='none';r.strip.style.transform='translateY('+yFor(abs)+'px)'}
+function spin(key,delay,force){delay=delay||0;const r=reels[key];if(r.spinning)return Promise.resolve();if(r.locked&&!force){r.el.classList.remove('shake');void r.el.offsetWidth;r.el.classList.add('shake');beep(320,.09,.06,'sawtooth');return Promise.resolve()}r.spinning=true;r.el.classList.add('spinning');r.el.classList.remove('pop');const len=r.items.length;let target=Math.floor(Math.random()*len);if(len>1&&target===r.index)target=(target+1+Math.floor(Math.random()*(len-1)))%len;const rounds=5+Math.floor(Math.random()*3),from=r.pos%len,stepsIn=(target-from+len)%len,absTo=r.pos+rounds*len+(stepsIn||len),duration=2600+Math.random()*900;return new Promise(function(res){setTimeout(function(){r.strip.style.transition='transform '+duration+'ms cubic-bezier(.12,.62,.16,1)';r.strip.style.transform='translateY('+yFor(absTo)+'px)';const m=metrics();let lastIdx=-1;(function loop(){if(!r.spinning)return;const t=getComputedStyle(r.strip).transform;if(t&&t!=='none'){const y=parseFloat(t.split(',')[5]),idx=Math.round(Math.abs(y)/m.item);if(idx!==lastIdx){lastIdx=idx;tick()}}requestAnimationFrame(loop)})();setTimeout(function(){r.index=absTo%len;setInstant(key,r.index);r.spinning=false;r.el.classList.remove('spinning');void r.el.offsetWidth;r.el.classList.add('pop');ding();updateBrief();res()},duration+40)},delay)})}
+const spinBtn=document.getElementById('spinAll');
+function spinAll(){if(order.some(function(k){return reels[k].spinning}))return;if(order.every(function(k){return reels[k].locked}))return;spinBtn.disabled=true;document.getElementById('brief').classList.remove('show');beep(420,.1,.09,'sawtooth');Promise.all(order.map(function(k,i){return spin(k,i*140)})).then(function(){spinBtn.disabled=false;spins++;document.getElementById('count').textContent=spins;pushHistory()})}
+function current(){return{niche:DATA.niche.items[reels.niche.index],mood:DATA.mood.items[reels.mood.index],name:DATA.name.items[reels.name.index],color:DATA.color.items[reels.color.index]}}
+function updateBrief(){if(order.some(function(k){return reels[k].spinning}))return;const c=current();document.getElementById('briefText').innerHTML='Разработай айдентику для компании <b>«'+c.name+'»</b> — это <b>'+c.niche.toLowerCase()+'</b>. Визуальный язык: <b>'+c.mood.toLowerCase()+'</b>. Основная палитра — <span class="pal"><span class="sw"><b style="background:'+c.color.a+'"></b><b style="background:'+c.color.b+'"></b></span> '+c.color.n+'</span>.';document.getElementById('brief').classList.add('show')}
+function briefPlain(){const c=current();return'БРИФ ДЛЯ ДИЗАЙНЕРА\n\nКомпания: «'+c.name+'»\nНиша: '+c.niche+'\nНастроение: '+c.mood+'\nПалитра: '+c.color.n+' ('+c.color.a+' / '+c.color.b+')\n\nЗадача: разработать айдентику для «'+c.name+'» — '+c.niche.toLowerCase()+'. Визуальный язык — '+c.mood.toLowerCase()+'.'}
+function pushHistory(){const c=current();if(history.length&&history[0].name===c.name&&history[0].niche===c.niche)return;history.unshift(c);if(history.length>6)history.pop();renderHistory()}
+function renderHistory(){const box=document.getElementById('hist');if(!history.length){box.innerHTML='<div class="empty">Пока пусто — крути барабаны</div>';return}box.innerHTML=history.map(function(c,i){return'<div class="hcard" data-i="'+i+'"><div class="hname">'+c.name+'</div><div class="hmeta">'+c.niche+'<br>'+c.mood+'</div><div class="sw"><b style="background:'+c.color.a+'"></b><b style="background:'+c.color.b+'"></b></div></div>'}).join('');box.querySelectorAll('.hcard').forEach(function(el){el.addEventListener('click',function(){restore(history[+el.dataset.i])})})}
+function restore(c){if(order.some(function(k){return reels[k].spinning}))return;setInstant('niche',DATA.niche.items.indexOf(c.niche));setInstant('mood',DATA.mood.items.indexOf(c.mood));setInstant('name',DATA.name.items.indexOf(c.name));setInstant('color',DATA.color.items.indexOf(c.color));order.forEach(function(k){reels[k].el.classList.remove('pop');void reels[k].el.offsetWidth;reels[k].el.classList.add('pop')});beep(1000,.08,.07);updateBrief()}
+spinBtn.addEventListener('click',spinAll);
+document.getElementById('copyBtn').addEventListener('click',function(){navigator.clipboard.writeText(briefPlain()).then(function(){const t=document.getElementById('copied');t.classList.add('show');beep(1000,.08,.07);setTimeout(function(){t.classList.remove('show')},1800)})});
+document.getElementById('dlBtn').addEventListener('click',function(){const c=current(),blob=new Blob([briefPlain()],{type:'text/plain;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='brief-'+c.name.toLowerCase().replace(/\s+/g,'-')+'.txt';a.click();URL.revokeObjectURL(a.href);beep(1100,.08,.07)});
+const soundBtn=document.getElementById('soundBtn');soundBtn.addEventListener('click',function(){soundOn=!soundOn;soundBtn.textContent=soundOn?'🔊 Звук':'🔇 Звук';if(soundOn)beep(900,.08,.07)});
+document.addEventListener('keydown',function(e){if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();spinAll()}});
+window.addEventListener('resize',function(){order.forEach(function(k){if(!reels[k].spinning)setInstant(k,reels[k].index)})});
+renderHistory();updateBrief();setTimeout(spinAll,500);
+</script>
+</body>
+</html>
